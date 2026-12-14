@@ -1,0 +1,137 @@
+/* Campaign and garage */
+#campaignHead{display:flex;gap:7px;line-height:1.3}
+#groups{display:flex;align-items:center;gap:clamp(13px,1.46vw,26px)}
+#groups button{display:block;padding:5px 0 6px;font:inherit;white-space:nowrap;color:#bfcedc;letter-spacing:-.02em;border-bottom:2px solid transparent;text-shadow:1px 1px 5px #041425}
+#groups button[aria-pressed=true]{color:#ffb459;border-color:var(--sun)}
+#groups button:hover{color:white}
+#campaignHead span+span{white-space:nowrap}
+.sortie #chapters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.sortie #chapters button{align-items:flex-start;justify-content:space-between;flex-direction:column;gap:1px;height:clamp(64px,9.45vh,100px);font-size:clamp(12px,1.06vw,17px);padding:.45em .58em;line-height:1;letter-spacing:-.055em}
+.sortie #chapters b{text-shadow:0 1px 3px black;font-weight:700;font-size:1.22em;color:#f7faff}
+.sortie #chapters button[aria-pressed=true] b{color:#ffc16d}
+.sortie #chapters button:before{background:linear-gradient(0deg,#020b19f7,transparent 70%),linear-gradient(137deg,#04101cb3,transparent 33%),var(--back) 53% center / cover}
+.sortie #chapters button[aria-pressed=true]{background:#0a1721}
+.sortie.garage #chapters{grid-template-columns:repeat(8,minmax(0,1fr))}
+.sortie.garage #chapters button{justify-content:flex-end;grid-column:span 2}
+.sortie.garage #chapters button#g5,.sortie.garage #chapters button#g6{grid-column:span 3}
+.sortie #art{background-position:69% center}
+.sortie #art:after{background:linear-gradient(90deg,#020d19ee 0%,#021322a3 29%,#07132611 68%),linear-gradient(0deg,#041122a6,transparent 33%,transparent 78%,#01071582)}
+#carPhoto{background-size:cover;aspect-ratio:2.4;background-position:center 55%;margin:14px 0}
+#flightHud,#deck,.sortie :is(#ammo,#kb,#compass,#jump,#aim,#use,#pistol,#reload,#change,#scope,#dot,#cross){display:none!important}
+.sortie #flightHud,.sortie #deck{display:block!important}
+#radar{position:absolute;top:calc(var(--top) + 66px);right:var(--right);width:clamp(108px,15.6vh,178px);background:radial-gradient(ellipse,#031423c7,#03111faf);border-radius:50%;border:1px solid #c0eeff8a;box-shadow:0 4px 17px #020d1833}
+#driveKeys{position:absolute;width:max-content;left:50%;transform:translateX(-50%);bottom:4.5vh;white-space:pre;font-size:clamp(11px,1vw,15px);font-weight:600;letter-spacing:-.015em;color:#e3f1fa;padding:7px 14px;background:#05132573}
+#dashPanel{position:absolute;right:var(--edge);bottom:5vh;min-width:clamp(177px,14vw,251px);text-align:right;padding:10px 14px 12px 27px;background:linear-gradient(90deg,transparent,#06121fab 24%,#041220c7);border-right:3px solid #ffac4c}
+#vehicle,#ordnance{font-size:clamp(12px,1.02vw,18px);font-weight:700;white-space:pre}
+#vehicle{color:#dcefff;letter-spacing:.045em}
+#ordnance{color:#ffbf70;padding-top:7px;font-variant-numeric:tabular-nums}
+#velocity{font:17px Cond;color:#e2f9ff}
+#speed{font:44px/1.13 Cond;color:white}
+#height{color:#84e8fc;margin-left:.32em}
+#height:empty{margin:0}
+.gauge{height:3px;background:#e3f7ff47;margin-top:4px}
+.gauge i{display:block;height:100%;background:#ff9a36}
+#sight{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);color:#ff435d;text-align:center}
+#sight i{display:block;position:absolute;inset:4px;border:2px solid;background:#ff345618;box-shadow:0 0 3px #310008,inset 0 0 5px #29020691;transform:rotate(45deg)}
+#lockDist{position:absolute;top:115%;left:50%;transform:translateX(-50%);font:16px Cond;letter-spacing:.06em;color:#ffe8e2;padding:1px 5px;background:#610928bd;white-space:nowrap}
+.sortie #prompt{background:#08182bd1;border-left:2px solid var(--sun);padding:6px 11px;top:58%}
+.sortie #target span{background:#06132080;padding:1px 6px;white-space:nowrap}
+.sortie #news{top:13%;background:#02101c8c}
+#deck{--edgeBtn:clamp(43px,6vh,63px)}
+#deck .pad{width:var(--edgeBtn);height:var(--edgeBtn);font-size:clamp(12px,1.82vh,16px);font-weight:750;background:#05172599;padding:0;text-shadow:0 1px 4px #08101e}
+#deck .pad:active{background:#006a8dcc}
+.sortie.touch #driveKeys,.sortie:not(.flying) #deck :is(#raise,#lower),.walking #deck :is(#rocket,#viewCam),.walking #dashPanel :is(#velocity,.gauge){display:none}
+.sortie.touch #dashPanel{bottom:var(--top);right:var(--right);padding:4px 9px 6px 14px;min-width:145px;bottom:max(2vh,env(safe-area-inset-bottom) + 6px)}
+.sortie.touch #ordnance,.sortie.touch #vehicle{font-size:11px;padding-top:1px}
+.sortie.touch #speed{font-size:25px}
+.sortie.touch #velocity{font-size:13px}
+#deck #rocket{right:calc(var(--r) + 99px);bottom:calc(var(--b) + 101px);width:68px;height:68px;background:#6b300ebd;color:#ffca73;border:2px solid #ffa84c}
+#deck #board{right:var(--r);bottom:calc(var(--b) + 174px)}
+#deck #viewCam{right:calc(var(--r) + var(--edgeBtn) + 9px);bottom:calc(var(--b) + 181px)}
+#deck #dash{bottom:calc(var(--b) + 175px);left:max(8vw,env(safe-area-inset-left) + 30px);color:#8ff2ff;border-color:#6ef3ffaa}
+#deck #align{bottom:calc(var(--b) + 172px);left:max(8vw + var(--edgeBtn) + 9px,env(safe-area-inset-left) + 39px + var(--edgeBtn))}
+#deck #raise,#deck #lower{left:max(6vw + 129px,env(safe-area-inset-left) + 147px)}
+#deck #raise{bottom:calc(var(--b) + 106px)}
+#deck #lower{bottom:calc(var(--b) + 46px)}
+@media(max-width:1110px){
+ #driveKeys{bottom:1.1vh}
+}
+@media(max-height:765px) and (orientation:landscape){
+ .sortie main p{margin-bottom:2.6%}
+ .sortie #chapters button{height:8.61vh;min-height:47px}
+ #groups button{padding:3px 0}
+ .sortie #news{font-size:13px}
+}
+@media(max-aspect-ratio:1/1){
+ .sortie #art{background-size:auto 58%;background-position:65% top}
+ .sortie #art:after{background:linear-gradient(0deg,#06121b 0%,#06121b 42%,#06121b5c 67%,#01142815 89%,#0512257d)}
+ .sortie main,main{transform:none}
+ #groups{gap:13px}
+ #groups button{font-size:clamp(11px,3.17vw,15px)}
+ .sortie #chapters button{height:clamp(49px,7.64vh,77px);font-size:clamp(10px,2.75vw,16px);padding:.45em .36em}
+ .sortie main p{font-size:clamp(13px,3.46vw,18px);margin:10px 0 3.5%}
+ .sortie #news{top:24%;font-size:12px}
+ .sortie #brief{max-width:56vw}
+ #radar{width:86px;top:calc(var(--top) + 47px)}
+ #driveKeys{display:none}
+ #deck{--edgeBtn:43px}
+ #deck #dash,#deck #align{bottom:calc(var(--b) + 162px)}
+ #deck #raise,#deck #lower{left:calc(6vw + 108px)}
+ #deck #rocket{width:56px;height:56px;right:calc(var(--r) + 92px);font-size:11px}
+ .sortie #fire{right:calc(var(--r) + 10px);height:73px;width:73px}
+ .sortie #prompt{font-size:12px;top:58%}
+ #sight{width:33px;height:33px}
+ #lockDist{font-size:13px}
+ .sortie #target{font-size:15px}
+}
+@media(max-width:370px){
+ #groups{gap:9px}
+ #campaignHead span+span{font-size:10px;gap:3px}
+ #deck #raise,#deck #lower{left:calc(6vw + 95px)}
+ .sortie #stick{width:89px;height:89px}
+ #deck #rocket{right:calc(var(--r) + 83px)}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #campaignHead{display:flex;font-size:clamp(10px,2.97vh,14px)}
+ #groups button{padding:0 0 2px}
+ .sortie #chapters button{min-height:0;height:9.5vh;font-size:clamp(10px,2.84vh,14px);padding:.15em .42em;align-items:flex-end;flex-direction:row;gap:.2em;justify-content:flex-start}
+ .sortie #chapters button b{font-size:1.12em}
+ main h1{width:56%}
+ main p,.sortie main p{font-size:clamp(10px,3vh,15px);margin:.94vh 0 1.25vh}
+ .sortie #news{top:18%;font-size:11px;max-width:55%}
+ #driveKeys{display:none}
+ #radar{width:clamp(59px,17vh,89px);right:calc(var(--right) + 164px);top:var(--top)}
+ .sortie.touch #dashPanel{bottom:max(1.5vh,env(safe-area-inset-bottom) + 4px);min-width:160px}
+ .sortie.touch #vehicle{display:none}
+ .sortie.touch #velocity{font-size:12px}
+ .sortie.touch #speed{font-size:19px}
+ .sortie.touch .gauge{margin-top:2px;height:2px}
+ .sortie #fire{bottom:calc(var(--b) + 61px);width:68px;height:68px;right:calc(var(--r) + 5px)}
+ #deck{--edgeBtn:clamp(36px,10vh,46px)}
+ #deck #board,#deck #viewCam{bottom:calc(var(--b) + 143px)}
+ #deck #rocket{bottom:calc(var(--b) + 74px);width:60px;height:60px;right:calc(var(--r) + 85px);font-size:11px}
+ #deck #dash,#deck #align{bottom:calc(var(--b) + 156px)}
+ #deck #raise,#deck #lower{left:max(6vw + 112px,env(safe-area-inset-left) + 132px)}
+ #deck #raise{bottom:calc(var(--b) + 97px)}
+ .sortie #prompt{font-size:12px;top:54%}
+}
+@media(max-height:350px) and (orientation:landscape){
+ #deck #dash,#deck #align{bottom:calc(var(--b) + 137px)}
+ #deck #raise,#deck #lower{left:max(6vw + 100px,env(safe-area-inset-left) + 122px)}
+ .sortie #news{top:27%}
+}
+
+/* Visor and pitch ticks for the driver's view */
+.sortie.cockpit #flightHud:before,.sortie.cockpit #flightHud:after{content:"";position:absolute;pointer-events:none;z-index:-1}
+.sortie.cockpit #flightHud:before{inset:0;background:linear-gradient(60deg,#0c141e 10%,#384b59 10.3%,#071627 11.3%,#84d8fe47 11.5%,transparent 12%),linear-gradient(-60deg,#0c141e 10%,#384b59 10.3%,#071627 11.3%,#84d8fe47 11.5%,transparent 12%),linear-gradient(0deg,#06121afa 4%,#06121a80 9%,transparent 19%);box-shadow:inset 0 0 45px #0006}
+.sortie.cockpit #flightHud:after{top:48%;left:50%;width:clamp(100px,17vw,264px);height:21px;transform:translate(-50%,-50%);background:linear-gradient(90deg,#94ffdc 28%,transparent 28% 45%,#94ffdc 45% 55%,transparent 55% 72%,#94ffdc 72%) center / 100% 2px no-repeat;border-left:2px solid #94ffdc;border-right:2px solid #94ffdc;filter:drop-shadow(0 1px 3px #03262b)}
+@media(max-height:600px) and (orientation:landscape) and (max-width:767px){
+ .sortie #chapters button{gap:2px;letter-spacing:-.065em}
+ .sortie #chapters button b{font-size:10px}
+ .sortie #chapters button span{font-size:clamp(9px,1.55vw,11px)}
+}
+@media(max-height:580px) and (max-aspect-ratio:1/1){
+ main.home{bottom:9vh}
+ .sortie #chapters button{height:44px}
+ .sortie main p{margin:5px 0 6px}
+}

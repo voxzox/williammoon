@@ -1,7 +1,12 @@
 import {readDevice,drawingBudget,PerformanceTuner,graphicsModes,presets,mouseCamera} from './device.js'
 import {chapters,region} from './campaign.js'
+import {garage,operations} from './routes.js'
+import {createFleet} from './fleet.js'
+const totalMissions=chapters.length+operations.length-1
+chapters.push(...operations)
+let fleet=null,freeRide=0
 import {beginFall,advanceFall,releaseActor} from './fall.js'
-import {getRenderer} from './software.js'
+import {getRenderer} from './software.js?v=6'
 import * as T from './assets/three.module.min.js'
 import {RoundedBoxGeometry} from './assets/RoundedBoxGeometry.js'
 const V=(...v)=>new T.Vector3(...v), PI=Math.PI,TAU=2*PI,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,rand=Math.random,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),$=id=>document.getElementById(id);
@@ -346,12 +351,13 @@ function aurora(){
 const scenes=[]
 let extra=null,level=0,loaded=-1,eternal=false,passed=0,port,beaconBox,survivor,trail=[],contact=0
 function selectWorld(){
- if(loaded===level)return
+ if(loaded===level&&!(level===totalMissions&&fleet?.startRide!==freeRide))return
  if(loaded>=0){
   for(let e of foes)releaseActor(e)
   for(let e of fx)world.remove(e.obj)
   foes.length=fx.length=0
-  scenes[loaded]={world,walls,doors,zones,beacons,smoke,pools,sky,sun,snow,heli,rotor,caseBox,port,beaconBox,survivor,extra}
+  if(fleet){fleet.dispose();fleet=null;scenes[loaded]=null}
+  else scenes[loaded]={world,walls,doors,zones,beacons,smoke,pools,sky,sun,snow,heli,rotor,caseBox,port,beaconBox,survivor,extra}
  }
  loaded=level
  if(scenes[loaded]){
@@ -367,9 +373,14 @@ let world,cam,renderer,gunScene,gunCam,guns=[],snow,sky,sun,shadowPos=1e3,caseBo
 function build(){
  world=new T.Scene();world.fog=new T.FogExp2(0x4a6880,.0135);sun=lights(world);
  Object.assign(sun.shadow.camera,{left:-30,right:30,top:32,bottom:-32,near:1,far:130});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1536,1536);sun.shadow.bias=-.00038;sun.shadow.normalBias=.034;sun.shadow.autoUpdate=false;
- let sk=level===1?aurora():new T.TextureLoader().load('assets/'+(['sky','','dawn','night','sky','dawn'][level])+'.webp');sk.colorSpace=T.SRGBColorSpace;sky=mesh(world,new T.SphereGeometry(360,48,32),new T.MeshBasicMaterial({map:sk,side:T.BackSide,fog:false,depthWrite:false}),0,0,0);sky.rotation.y=level===2?-.79:level===3?.93:level===5?.44:-1.5;sky.renderOrder=-2;
+ let sk=level===1?aurora():new T.TextureLoader().load('assets/'+(level>=6?chapters[level].sky:['sky','','dawn','night','sky','dawn'][level])+'.webp');sk.colorSpace=T.SRGBColorSpace;sky=mesh(world,new T.SphereGeometry(level>=6?1750:360,48,32),new T.MeshBasicMaterial({map:sk,side:T.BackSide,fog:false,depthWrite:false}),0,0,0);sky.rotation.y=level===2?-.79:level===3?.93:level===5?.44:-1.5;sky.renderOrder=-2;
  sky.userData.center=level===2?.376:level===3?.602:.68
  world.userData.grade=level>=2?[[1.087,.982,.881],[.81,.84,1.045],[.84,.925,.957],[1.1,.987,.879]][level-2]:null
+ if(level>=6){
+  fleet=createFleet(level-6,freeRide,{world,cam,P,sun,sky,renderer,$,V,G,B,Y,E,M,rod,glow,mesh,batch,ring,plane,gradient,news,ding,audio})
+  snow=fleet.snow
+  return
+ }
  let p,ice=0xe8f4ff,amber=0xf5812a;
  function start(near,far){p=G(world);p.userData.terrain=true;p.bake=true;zones.push({p,near,far})}
  function pool(x,y,z,r,col,v=6){pools.push([x,y,z,r,new T.Color(col),v])}
@@ -1035,6 +1046,9 @@ function reset(cp){
  let k=cp?checkpoint:0;
  $('friend').hidden=$('friend2').hidden=$('tuner').hidden=true
  $('use').style.display='none';$('prompt').textContent='';use=false
+ $('target').style.display='';$('prompt').style.opacity=1
+ if(fleet){equip(4,true);stage=k;fleet.reset(k,touch);return}
+ cam.near=.055;cam.far=470;cam.updateProjectionMatrix()
  if(level>=2){resetRegion(k);equip(primary,true);news(cp?'체크포인트에서 재개':chapters[level].brief,3.4);return}
  if(level){harborReset(k);equip(primary,true);news(cp?'체크포인트에서 재개':'기록에 남은 구조 신호를 따라 통신기로 이동하세요',3.4);return}
  P.set(k===3?-6:0,0,k===0?32:k===1?-12:-56);yaw=pitch=0;
@@ -1143,6 +1157,15 @@ function soldiers(dt){
  }
 }
 function tick(dt){
+ if(fleet){
+  dt=Math.min(.05,dt);t+=dt
+  let outcome=fleet.step(dt,{keys,joy,fire:fire||tap||keys.has('KeyF'),rocket:zoom||keys.has('KeyQ'),use,eternal,easy,touch})
+  use=tap=false;hp=fleet.hp;kills=cpKills+fleet.kills
+  if(stage!==fleet.stage){stage=fleet.stage;checkpoint=stage;cpKills=kills;fleet.kills=0}
+  $('news').style.opacity=clamp((newsUntil-t)*3,0,1)
+  if(outcome!==undefined)finish(outcome)
+  return
+ }
  dt=Math.min(.05,dt);t+=dt;grace-=dt;next-=dt;flash-=dt;rest-=dt;hit-=dt;swap=Math.max(0,swap-dt);wound=Math.max(0,wound-dt*1.9);kick*=Math.exp(-dt*13);
  if(eternal)hp=100;else if(rest<0)hp=Math.min(100,hp+dt*8);
  if(reload){reload=Math.max(0,reload-dt);if(!reload){let n=Math.min(arms[id].n-ammo[id],reserves[id]);ammo[id]+=n;reserves[id]-=n}}
@@ -1174,6 +1197,7 @@ function tick(dt){
  drawHUD()
 }
 function render(){
+ if(fleet){renderer.clear();renderer.render(world,cam);return}
  if(renderer.software)gunScene.userData.model=guns[id]
  renderer.clear();renderer.render(world,cam);
  if(id!==3||ads<.72){renderer.clearDepth();renderer.render(gunScene,gunCam)}
@@ -1217,26 +1241,49 @@ function setEternal(on){
 function infControl(){
  return '<div class="info"><span>무한 체력</span><button class="toggle" id="infToggle" aria-label="무한 체력" role="switch" aria-checked="'+eternal+'">'+(eternal?'켜짐':'꺼짐')+'<i></i></button></div>'
 }
+const num=k=>String(k+1).padStart(2,'0')
 function setMission(k){
- level=clamp(Math.floor(k)||0,0,chapters.length-1);storePref('mission',level)
- const c=chapters[level]
+ level=clamp(Math.floor(k)||0,0,totalMissions);storePref('mission',level)
+ const c=chapters[level],free=!!c.free,group=free?2:level>=6?1:0
+ const ride=free?freeRide:c.ride,vehicle=garage[ride]
  document.body.dataset.region=level
- $('art').style.backgroundImage='url(assets/'+c.image+'.webp)'
- $('story').textContent=c.brief
+ document.body.classList.toggle('sortie',level>=6)
+ document.body.classList.toggle('garage',free)
+ $('art').style.backgroundImage='url(assets/'+(free?'ride'+ride:c.image)+'.webp)'
+ $('story').textContent=free?vehicle.title+'  ·  '+vehicle.weapon+'와 미사일로 훈련 드론에 도전하세요.':c.brief
  $('place').textContent=c.place;$('temp').textContent=c.temp;$('clock').textContent=c.clock+' AKST'
- $('opName').textContent='OPERATION   /   0'+(level+1)+'   '+c.code
+ $('opName').textContent=free?'FREE ROAM   /   '+vehicle.name:'OPERATION   /   '+num(level)+'   '+c.code
+ for(let j=0;j<3;j++)$('mode'+j).setAttribute('aria-pressed',group===j)
  let count=0
- for(let j=0;j<chapters.length;j++){
+ for(let j=0;j<totalMissions;j++){
   let btn=$('m'+(j+1)),cleared=!!(passed&(1<<j))
   if(cleared)count++
+  btn.hidden=free||(j>=6)!==(level>=6)
   btn.setAttribute('aria-pressed',level===j);btn.classList.toggle('done',cleared)
-  btn.setAttribute('aria-label','0'+(j+1)+' '+chapters[j].title+(cleared?' 완료':''))
+  btn.setAttribute('aria-label',num(j)+' '+chapters[j].title+(cleared?' 완료':''))
  }
- $('progressText').textContent=count+' / '+chapters.length
+ garage.forEach((v,j)=>{
+  let btn=$('g'+j)
+  btn.hidden=!free;btn.setAttribute('aria-pressed',ride===j)
+ })
+ $('progressText').textContent=count+' / '+totalMissions
+ $('startLabel').textContent=free?'자유 주행 시작':'작전 시작'
+ $('start').title=$('startLabel').textContent;$('start').setAttribute('aria-label',$('start').title)
+ $('armory').hidden=level>=6;$('carInfo').hidden=level<6
 }
-passed=pref('done');setEternal(pref('infinite'));setMission(pref('mission'))
+passed=pref('done');setEternal(pref('infinite'))
+freeRide=clamp(Math.floor(pref('ride')),0,6)
+setMission(pref('seenConvoy')?pref('mission'):6)
+storePref('seenConvoy',1)
 $('inf').onclick=()=>setEternal(!eternal)
-chapters.forEach((c,i)=>{$('m'+(i+1)).onclick=()=>setMission(i)})
+for(let i=0;i<totalMissions;i++)$('m'+(i+1)).onclick=()=>setMission(i)
+for(let i=0;i<3;i++)$('mode'+i).onclick=()=>setMission([0,6,totalMissions][i])
+garage.forEach((v,j)=>{$('g'+j).onclick=()=>{freeRide=j;storePref('ride',j);setMission(totalMissions)}})
+$('carInfo').onclick=()=>{
+ let v=garage[chapters[level].free?freeRide:chapters[level].ride]
+ show('carInfo',v.name+'    /    GARAGE',v.title,'<div id="carPhoto" style="background-image:url(assets/ride'+garage.indexOf(v)+'.webp)"></div>'+rows([['기본 속도',Math.round(v.speed*3.6)+' km/h'],['내구도',v.armor],['기본 공격',v.weapon],['보조 공격','미사일 6발 · 자동 충전']])+'<p>자유 주행에서는 출발 기지에 있는 7종의 탈것을 갈아탈 수 있습니다.</p>'+button('okay','확인',true))
+ $('okay').onclick=back
+}
 
 function toast(s){$('toast').textContent=s;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,3400)}
 function button(id,name,hot=false){return '<button class="row '+(hot?'hot':'')+'" id="'+id+'">'+name+'</button>'}
@@ -1277,6 +1324,13 @@ function settings(){
 
 
 function help(){
+ if(level>=6){
+  let phone=[['주행 / 방향','왼쪽 패드'],['시점 / 전환','오른쪽 화면 밀기 / 시점'],['공격','사격 / 미사일 길게 누르기'],['비행','상승 / 하강'],['탑승 / 하차','가까이서 탑승 버튼']]
+  let desk=[['가속 / 감속·후진','W / S'],['방향 / 부스트','A D / Shift'],['시점 회전 / 전환','마우스 이동 / C'],['연사 / 미사일','좌클릭 / 우클릭 또는 Q'],['상승 / 하강','Space / X'],['탑승 / 하차','E'],['방향 정렬 / 자유 주행 복귀','R'],['일시 정지','Esc / P']]
+  show('help','FIELD MANUAL','기동 작전 조작법',rows(touch?phone:desk)+'<p>주황색 표식을 따라가세요. 고리는 통과하고 푸른 원 안에서는 잠시 대기하세요. 비행은 고도를 자동으로 맞춥니다. 착륙한 뒤에 내릴 수 있습니다.</p><p>빨간 표식이 붙은 드론으로 미사일이 날아갑니다. 무한 체력은 탈것에도 적용됩니다.</p>'+button('okay','확인',true))
+  $('okay').onclick=back
+  return
+ }
  let mobile=[['이동 / 달리기','왼쪽 패드 / 끝까지 밀기'],['시점','오른쪽 화면 밀기'],['사격','주황색 버튼 누르기'],['조준 / 해제','조준점 버튼 터치'],['무기 전환','주무기 / 권총 버튼'],['상호작용','가까이서 노란 버튼']];
  let pc=[['이동 / 달리기 / 점프','WASD  /  Shift  /  Space'],['시점','마우스 이동'],['사격 / 조준','좌클릭 / 우클릭 유지'],['주무기 / 권총','1 – 4  /  Q'],['재장전 / 상호작용','R  /  E'],['일시 정지','Esc  /  P']];
  show('help','FIELD MANUAL','조작법',rows(touch?mobile:pc)+'<p>주황색 마름모를 따라가세요. '+chapters[level].tip+' 일시 정지 메뉴에서 무한 체력을 켜거나 끌 수 있습니다.</p>'+button('okay','확인',true));$('okay').onclick=back
@@ -1331,18 +1385,18 @@ function exhibit(dt){if(!armRenderer||!$('model'))return;
  rig.rotation.set(.155,angle+Math.sin(.88*armTime)*.2,.043);armRenderer.render(armScene,armCam)}
 function pause(){
  if(mode!=='play'&&mode!=='pause')return;setMode('pause');stopInput();
- show('pause','0'+(level+1)+'   /   '+chapters[level].code,'일시 정지','<p>'+$('task').textContent+'  ·  '+kills+'명 제압</p>'+infControl()+button('go','계속하기',true)+button('phelp','조작법')+button('options','설정')+button('backHome','작전 종료'));
+ show('pause',num(level)+'   /   '+chapters[level].code,'일시 정지','<p>'+$('task').textContent+'  ·  '+(fleet?(level===totalMissions?'자유 주행':'격파 '+kills+'기'):kills+'명 제압')+'</p>'+infControl()+button('go','계속하기',true)+button('phelp','조작법')+button('options','설정')+button('backHome','작전 종료'));
  $('infToggle').onclick=()=>setEternal(!eternal)
  $('go').onclick=resume;$('phelp').onclick=help;$('options').onclick=settings;$('backHome').onclick=home
 }
 function finish(won){
  setMode('end');stopInput()
  if(won){ding();passed|=1<<level;storePref('done',passed);setMission(level)}
- const secs=Math.floor(t),advance=won&&level<chapters.length-1,c=chapters[level]
+ const secs=Math.floor(t),advance=won&&level<totalMissions-1,c=chapters[level]
  const summary=won?c.outro:(checkpoint?'마지막 체크포인트에서 다시 시작할 수 있습니다.':c.place+'에서 다시 시작합니다.')
- const allDone=passed===(1<<chapters.length)-1
+ const allDone=passed===(1<<totalMissions)-1
  show('end',won?(allDone?'CAMPAIGN COMPLETE':'MISSION COMPLETE'):'MISSION FAILED',won?c.win:'작전 실패',
-  '<p>'+summary+'</p>'+rows([['교전 결과',kills+'명 제압'],['작전 시간',Math.floor(secs/60)+'분 '+secs%60+'초'],['완료한 임무',$('progressText').textContent]])+
+  '<p>'+summary+'</p>'+rows([['교전 결과',fleet?'격파 '+kills+'기':kills+'명 제압'],['작전 시간',Math.floor(secs/60)+'분 '+secs%60+'초'],['완료한 임무',$('progressText').textContent]])+
   (advance?button('nextStage','다음 임무  ·  '+chapters[level+1].title,true):'')+
   button('retry',won?'다시 플레이':checkpoint?'체크포인트에서 재개':'다시 도전',!advance)+button('backHome','메인 화면'))
  if(advance)$('nextStage').onclick=()=>{close();setMission(level+1);start()}
@@ -1442,12 +1496,13 @@ function start(){
   }finally{$('loading').hidden=true}
  }))
 }
-function clearMotion(){keys.clear();fire=tap=zoom=use=false;joy.x=joy.y=0;$('stick').firstElementChild.style.transform='';for(let k in pointer)delete pointer[k]}
+function clearMotion(){keys.clear();fleet?.clear();fire=tap=zoom=use=false;joy.x=joy.y=0;$('stick').firstElementChild.style.transform='';for(let k in pointer)delete pointer[k]}
 function stopInput(){clearMotion();cameraMouse.unlock();if(master)master.gain.value=muted?0:.13}
 
 
 function jump(){if(Math.abs(P.y-ground)<.02&&!vy)vy=6.65}
-function look(dx,dy,finger=false){let a=sens*(finger?4.25/Math.max(500,innerWidth):.00236)/mix(1,arms[id].zoom,ads);yaw-=dx*a;pitch=clamp(pitch-dy*a,-1.35,1.35)}
+function look(dx,dy,finger=false){if(fleet){fleet.look(dx,dy,finger,sens);return}let a=sens*(finger?4.25/Math.max(500,innerWidth):.00236)/mix(1,arms[id].zoom,ads);yaw-=dx*a;pitch=clamp(pitch-dy*a,-1.35,1.35)}
+const vehiclePads={rocket:'KeyQ',board:'KeyE',raise:'Space',lower:'ControlLeft',dash:'ShiftLeft',align:'KeyR',viewCam:'KeyC'}
 function onDown(e){
  if(mode!=='play')return;
  let el=e.currentTarget,k=el.id,tid=e.pointerId;if(!document.pointerLockElement){try{el.setPointerCapture?.(tid)}catch{}}
@@ -1455,8 +1510,14 @@ function onDown(e){
  if(finger&&!touch)changeInput(true)
  if(k==='field'&&!finger){
  if(!document.pointerLockElement)cameraMouse.request();
- if(e.button===0)fire=tap=true;if(e.button===2)zoom=true}
+ if(e.button===0)fire=tap=true;if(e.button===2){zoom=true;fleet?.action('KeyQ')}}
  pointer[tid]={k,x:e.clientX,y:e.clientY,finger};
+ if(fleet&&vehiclePads[k]){
+  let code=vehiclePads[k];keys.add(code)
+  if(code==='KeyE')use=true
+  else fleet.action(code)
+  return
+ }
  if(k==='stick')stick(e);if(k==='fire')fire=tap=true;if(k==='aim')zoom=!zoom;if(k==='jump')jump();if(k==='reload')load();if(k==='use')use=true;if(k==='pistol')changeSide();if(k==='change')equip((primary+1)%4)
 }
 function stick(e){
@@ -1466,10 +1527,10 @@ function stick(e){
 function release(e){
  const a=pointer[e.pointerId];
  if(e.pointerType==='mouse'){if(e.button===0||!(e.buttons&1))fire=false;if(e.button===2||!(e.buttons&2))zoom=false}
- if(!a)return;if(a.k==='fire')fire=false;if(a.k==='stick'){joy.x=joy.y=0;$('stick').firstElementChild.style.transform=''}
+ if(!a)return;if(vehiclePads[a.k])keys.delete(vehiclePads[a.k]);if(a.k==='fire')fire=false;if(a.k==='stick'){joy.x=joy.y=0;$('stick').firstElementChild.style.transform=''}
  delete pointer[e.pointerId]
 }
-for(let k of ['field','stick','fire','aim','jump','use','pistol','change','reload'])$(k).addEventListener('pointerdown',onDown);
+for(let k of [...Object.keys(vehiclePads),'field','stick','fire','aim','jump','use','pistol','change','reload'])$(k).addEventListener('pointerdown',onDown);
 addEventListener('pointermove',e=>{
  if(mode!=='play')return;let q=pointer[e.pointerId];
  if(q?.k==='stick'){stick(e);return}
@@ -1477,13 +1538,20 @@ addEventListener('pointermove',e=>{
  look(e.clientX-q.x,e.clientY-q.y,q.finger);q.x=e.clientX;q.y=e.clientY
 });
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
-addEventListener('contextmenu',e=>e.preventDefault());field.addEventListener('wheel',e=>{if(mode==='play'&&swap<=.05)equip((primary+(e.deltaY>0?1:3))%4)},{passive:true});
+addEventListener('contextmenu',e=>e.preventDefault());field.addEventListener('wheel',e=>{if(mode==='play'&&!fleet&&swap<=.05)equip((primary+(e.deltaY>0?1:3))%4)},{passive:true});
 addEventListener('keydown',e=>{
  let k=e.code;
  if(k==='Escape'&&!e.repeat){if(performance.now()-lastEscape<200)return;if(mode==='play')pause();else if(menu)back();return}
  if(mode!=='play')return;
  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(k))e.preventDefault();
  keys.add(k);if(e.repeat)return;
+ if(fleet){
+  if(k==='KeyE')use=true
+  if(k==='KeyP')pause()
+  if(k==='KeyF')tap=true
+  fleet.action(k)
+  return
+ }
  if(k==='Space')jump();if(k==='KeyE')use=true;if(k==='KeyR')load();if(k==='KeyP')pause();if(k==='KeyQ'||k==='Digit5')changeSide();
  if(k==='KeyF')fire=tap=true;if(k==='KeyZ')zoom=!zoom;
  if(/^Digit[1-4]$/.test(k))equip(Number(k.at(-1))-1)

@@ -60,7 +60,7 @@ export class SoftwareRenderer{
  let im=o.material.map?.image;
  ctx.fillStyle='#445e76';ctx.fillRect(0,0,w,h);
  if(im?.width){
- let aw=Math.PI*4*this.focus,ah=aw/2;
+ let aw=Math.PI*(o.userData.wide?2.21:4)*this.focus,ah=aw/2;
  let x=w*.5-aw*((o.userData.center||.68)-camera.rotation.y/(2*Math.PI)),y=h*.5-ah*(.50-camera.rotation.x/Math.PI)
  while(x>0)x-=aw;while(x+aw<=0)x+=aw;
  for(;x<w;x+=aw)ctx.drawImage(im,x,y,aw,ah)
